@@ -1,0 +1,94 @@
+# config.yaml — Default TSCT hyperparameters (§7.2 of technical description)
+# All values match the "default configuration" used for main results in the paper.
+
+# ── Preprocessing ────────────────────────────────────────────────────────────
+preprocessing:
+  notch_frequency: 50          # Hz (use 60 for US-recorded data)
+  notch_q_factor: 30
+  bandpass_low: 0.5            # Hz
+  bandpass_high: 70.0          # Hz
+  butterworth_order: 4
+  amplitude_threshold: 500     # µV — segments exceeding this are rejected
+
+# ── Segmentation ─────────────────────────────────────────────────────────────
+segmentation:
+  window_length_sec: 4         # seconds (4096 samples @ 256 Hz CHB-MIT)
+  step_size_sec: 1             # seconds → 75% overlap
+  sampling_rate: 256           # Hz — resample all datasets to this
+
+# ── Feature Extraction ───────────────────────────────────────────────────────
+features:
+  frequency_bands:
+    delta: [0.5, 4.0]
+    theta: [4.0, 8.0]
+    alpha: [8.0, 13.0]
+    beta:  [13.0, 30.0]
+    gamma: [30.0, 70.0]
+  welch_nperseg: 256           # samples per Welch segment (1 s @ 256 Hz)
+  welch_overlap: 0.5           # fraction
+  log_transform: true
+  z_score_normalize: true
+  epsilon_log: 1.0e-10         # added before log to prevent log(0)
+
+# ── Simplicial Complex ───────────────────────────────────────────────────────
+complex:
+  epsilon_scale: 1.0           # multiplier applied to median inter-electrode distance
+  max_dimension: 2             # build up to 2-simplices (triangles)
+  max_simplices: 500           # sparsify if total simplex count exceeds this
+
+# ── Sheaf Construction ───────────────────────────────────────────────────────
+sheaf:
+  coherence_method: msc        # options: msc | plv | corr
+  edge_stalk_dimension: 1      # scalar edge stalks
+  vertex_stalk_dimension: 5    # one dimension per frequency band
+
+# ── Cohomology Computation ───────────────────────────────────────────────────
+cohomology:
+  svd_tolerance: 1.0e-10
+  regularization: 1.0e-10      # diagonal regularisation added before SVD
+
+# ── Temporal Dynamics ────────────────────────────────────────────────────────
+temporal:
+  delta_lag_epochs: 1          # lag k for Δβ₁[i] = β₁[i] - β₁[i-k]
+  variance_window_epochs: 10   # rolling window M for Var(β₁)
+  trend_window_epochs: 10      # linear regression window M for trend
+
+# ── Classification ───────────────────────────────────────────────────────────
+classifier:
+  type: svm                    # options: svm | random_forest | threshold
+  svm_kernel: rbf
+  svm_C: 1.0
+  svm_gamma: scale
+  cross_validation_folds: 5
+  class_weight: balanced
+
+# ── Threshold-Based Alternative ──────────────────────────────────────────────
+threshold:
+  beta1_threshold: 5
+  require_rising: true         # dβ₁/dt > 0 must also hold
+  min_duration_epochs: 3       # merge/suppress shorter detections
+
+# ── HMM Temporal Smoothing ───────────────────────────────────────────────────
+hmm:
+  n_states: 4                  # Background, Pre-ictal, Ictal, Post-ictal
+  n_iter: 100
+
+# ── Evaluation ───────────────────────────────────────────────────────────────
+evaluation:
+  overlap_threshold: 0.5       # ≥50% overlap for event-level scoring
+  bootstrap_n: 2000            # replicates for 95% CI
+  bootstrap_ci: 0.95
+  fdr_hours_normalize: true    # report false detections per hour
+
+# ── Bonn-Dataset-Specific ────────────────────────────────────────────────────
+bonn:
+  sampling_rate: 173.61
+  upsample_to: 256
+  virtual_channels: 5          # frequency-band strategy
+  task: AB_CD_E                # 3-class
+
+# ── Sleep-EDF-Specific ───────────────────────────────────────────────────────
+sleep_edf:
+  epoch_duration_sec: 30
+  complex_type: temporal       # temporal complex variant for 2-channel
+  classes: [W, N1, N2, N3, REM]
